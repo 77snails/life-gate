@@ -38,7 +38,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .go{background:var(--btn);color:var(--btnink);border-radius:999px;min-height:68px;font-size:20px;font-weight:600;width:100%}
 .go:active{transform:scale(.985)}
 .quiet{display:flex;justify-content:space-between;padding:0 6px}
-.q{color:var(--dim);font-size:15px;min-height:44px;padding:0 4px}
+.q{color:var(--dim);font-size:15px;min-height:44px;padding:0 4px;transition:opacity .4s}
+.q.wait{opacity:0;pointer-events:none}
 .pick{display:flex;flex-direction:column;gap:10px}
 .opt{border:1.5px solid var(--line);border-radius:16px;min-height:56px;padding:12px 18px;text-align:left;font-size:18px}
 .opt:active{background:var(--line)}
@@ -159,7 +160,8 @@ function render(){
   el(foot,'button','go','Do it',()=>send(first,null));
   const qd=el(foot,'div','quiet','');
   el(qd,'button','q','Already did it',alreadyPick);
-  el(qd,'button','q','Not now',notNowPick);
+  const nn=el(qd,'button','q wait','Not now',notNowPick);
+  setTimeout(()=>nn.classList.remove('wait'),3000); // short pause before the way out (one sec study)
 }
 
 function pick(question,items){
