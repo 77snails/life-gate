@@ -224,6 +224,10 @@ async function send(p,n){
     else msg('Go.','Come back when it is done.',false,[['Open '+APP+' anyway','q',unlock]]);
     return;
   }
+  if(p.startsWith("Didn't do it")){
+    msg('Start it again?','',false,[['Start now','go',load],['Not now','q',unlock]]);
+    return;
+  }
   if(p==='Already done'||p.startsWith('Done:')){
     st.done_today++;
     msg('Done.',st.done_today+' today. Another one?',true,[
