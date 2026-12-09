@@ -216,8 +216,10 @@ async function send(p,n){
   let res=[];
   try{res=await rpc('gate_tap',{k:TOKEN,pick:p,note:n})}
   catch(e){msg('Could not save.','Check your signal.',false,[['Try again','go',()=>send(p,n)],['Open '+APP+' anyway','q',unlock]]);return}
-  const link=Array.isArray(res)&&res[0];
+  const links=(Array.isArray(res)?res:[]).map(x=>typeof x==='string'?{label:'Start',url:x}:x).filter(x=>x&&x.url);
+  const link=links.length===1&&links[0].url;
   if(p.startsWith('Do it')){
+    if(links.length>1){pick('Where do you want to start?',links.map(l=>[l.label,()=>{location.href=l.url}]));return}
     if(link){msg('Go.','Opening it for you.',false,[]);setTimeout(()=>{location.href=link},600)}
     else msg('Go.','Come back when it is done.',false,[['Open '+APP+' anyway','q',unlock]]);
     return;
