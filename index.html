@@ -10,86 +10,97 @@
 <title>Gate</title>
 <link id="icon" rel="apple-touch-icon" href="icons/youtube.png">
 <style>
-/* VOICE plain, direct, her words. IDEA a door you have to answer before it opens.
-   PICTURE the task itself, huge. COLOUR solid ink ground, one warm accent for the right choice.
-   TYPE Inter, big task text. LAYOUT task top-middle, big button bottom, small way out. */
-:root{--bg:#121212;--ink:#f3f0ea;--dim:#8d8a85;--line:#2a2a2a;--acc:#ff5a36;--ok:#2fbf71}
+/* Built from form-completion research:
+   - few visible choices (choice overload)      - one question per screen
+   - progress that starts with a head start     - calm, good-looking, no clutter */
+:root{--bg:#F3EEE6;--ink:#1B1916;--dim:#8A837A;--line:#DED6CA;--fill:#C8553D;--btn:#1B1916;--btnink:#F3EEE6;
+  --serif:ui-serif,"New York",Georgia,serif;--sans:-apple-system,system-ui,sans-serif}
+.night{--bg:#0D0E12;--ink:#EDEBE6;--dim:#7D7F86;--line:#24262D;--fill:#E9A178;--btn:#EDEBE6;--btnink:#0D0E12}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,"Inter",system-ui,sans-serif;overscroll-behavior:none}
-body{display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 18px)}
-.top{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:15px}
-.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--ok)}
-.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
-.label{color:var(--dim);font-size:15px}
-#task{font-size:clamp(28px,8vw,40px);line-height:1.12;font-weight:700;text-wrap:balance}
-.btns{display:grid;gap:12px}
-button{font:inherit;color:inherit;border:0;border-radius:18px;min-height:56px;padding:14px 18px;cursor:pointer}
-.go{background:var(--acc);color:#fff;font-size:22px;font-weight:700;min-height:76px}
-.go:active{transform:scale(.98)}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.sec{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
-.later{background:none;color:var(--dim);font-size:15px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
-.chips{display:none;flex-wrap:wrap;gap:8px}.chips.show{display:flex}
-.chip{background:#1d1d1d;border:1px solid var(--line);font-size:15px;min-height:44px;border-radius:22px;padding:10px 16px}
-.sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 18px);gap:16px}
-.sheet.show{display:flex}
-.sheet h2{font-size:26px;line-height:1.15}
-.mic{align-self:center;width:120px;height:120px;border-radius:50%;background:var(--acc);color:#fff;font-size:17px;font-weight:700;margin:8px 0}
-.mic.rec{background:#c62828;animation:p 1s infinite}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 var(--sans);overscroll-behavior:none}
+.screen{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 22px) 26px calc(env(safe-area-inset-bottom) + 22px)}
+.screen.show{display:flex;animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.screen.show{animation:none}}
+.head{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:14px;letter-spacing:.02em}
+.bar{display:flex;gap:6px;margin-top:10px}
+.bar i{flex:1;height:6px;border-radius:3px;background:var(--line);transition:background .5s}
+.bar i.on{background:var(--fill)}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.kicker{color:var(--dim);font-size:15px}
+.big{font-family:var(--serif);font-size:clamp(32px,9vw,44px);line-height:1.08;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.foot{display:flex;flex-direction:column;gap:14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.go{background:var(--btn);color:var(--btnink);border-radius:999px;min-height:68px;font-size:20px;font-weight:600;width:100%}
+.go:active{transform:scale(.985)}
+.quiet{display:flex;justify-content:space-between;padding:0 6px}
+.q{color:var(--dim);font-size:15px;min-height:44px;padding:0 4px}
+.pick{display:flex;flex-direction:column;gap:10px}
+.opt{border:1.5px solid var(--line);border-radius:16px;min-height:56px;padding:12px 18px;text-align:left;font-size:18px}
+.opt:active{background:var(--line)}
+.mic{align-self:center;width:112px;height:112px;border-radius:50%;background:var(--btn);color:var(--btnink);font-weight:600;margin:6px 0}
+.mic.rec{background:var(--fill);color:#fff;animation:p 1s infinite}
 @keyframes p{50%{transform:scale(1.06)}}
-@media(prefers-reduced-motion:reduce){.mic.rec{animation:none}}
-textarea{font:inherit;font-size:17px;color:var(--ink);background:#1a1a1a;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:110px;resize:none}
-.send{background:var(--ink);color:#111;font-weight:700}
-.msg{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;justify-content:center;gap:18px;padding:0 22px}
-.msg.show{display:flex}
-.msg h1{font-size:44px;line-height:1.05}
-.msg p{color:var(--dim)}
-.err{color:#ff8a80;font-size:15px}
+textarea{font:inherit;font-size:17px;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:16px;padding:14px;min-height:100px;resize:none}
+.err{color:var(--fill);font-size:15px}
 </style>
 </head>
 <body>
-<div class="top"><span id="where">Before you open it</span><span class="dots" id="dots"></span></div>
-<div class="mid">
-  <div class="label" id="lab">Next small thing</div>
-  <div id="task">Loading</div>
-</div>
-<div class="btns" id="btns"></div>
 
-<div class="sheet" id="sheet">
-  <h2 id="ask">Say why</h2>
-  <button class="mic" id="mic" type="button">Talk</button>
-  <textarea id="note" placeholder="Or type it"></textarea>
-  <button class="send" id="send" type="button">Send</button>
-  <button class="later" id="back" type="button">Back</button>
+<!-- 1. the task -->
+<div class="screen" id="s-task">
+  <div><div class="head"><span id="proj">Next</span><span id="count"></span></div><div class="bar" id="bar"></div></div>
+  <div class="mid"><div class="kicker" id="kick">Next step</div><div class="big" id="task">Loading</div></div>
+  <div class="foot" id="foot"></div>
 </div>
 
-<div class="msg" id="msg">
-  <h1 id="mh">Nice.</h1>
-  <p id="mp"></p>
-  <div class="btns" id="mb"></div>
+<!-- 2. a short pick (one question) -->
+<div class="screen" id="s-pick">
+  <div class="head"><button class="q" id="pick-back">Back</button><span></span></div>
+  <div class="mid"><div class="big" id="pick-q"></div></div>
+  <div class="pick" id="pick-opts"></div>
+</div>
+
+<!-- 3. a note -->
+<div class="screen" id="s-note">
+  <div class="head"><button class="q" id="note-back">Back</button><span></span></div>
+  <div class="mid" style="gap:16px"><div class="big" id="note-q" style="font-size:30px"></div>
+    <button class="mic" id="mic" type="button">Talk</button>
+    <textarea id="note" placeholder="Or type it"></textarea></div>
+  <div class="foot"><button class="go" id="send" type="button">Send</button></div>
+</div>
+
+<!-- 4. result -->
+<div class="screen" id="s-msg">
+  <div><div class="head"><span id="m-proj"></span><span id="m-count"></span></div><div class="bar" id="m-bar"></div></div>
+  <div class="mid"><div class="big" id="m-h"></div><div class="kicker" id="m-p"></div></div>
+  <div class="foot" id="m-foot"></div>
 </div>
 
 <script>
-{
 const URL_='https://wtoovgwfqdiiklanetnj.supabase.co/rest/v1/rpc/';
 const KEY='sb_publishable_kZnnxubepj7Fu33lZ5SD4g_HguDNtzH';
 const q=new URLSearchParams(location.search);
 const APP=q.get('app')||'YouTube';
 const TOKEN=q.get('k')||'';
+if((q.get('look')||'paper')==='night') document.documentElement.classList.add('night');
 const OPEN={youtube:'youtube://',tiktok:'tiktok://',reddit:'reddit://',facebook:'fb://',chatgpt:'chatgpt://'};
 const appUrl=OPEN[APP.toLowerCase()]||'';
 const $=id=>document.getElementById(id);
-document.getElementById('icon').href='icons/'+APP.toLowerCase()+'.png';
+$('icon').href='icons/'+APP.toLowerCase()+'.png';
 document.title=APP;
-$('where').textContent='Before '+APP;
 
-let opts=[],pending=null,doneToday=0;
+let st={options:[],done_today:0,project:null,project_total:0,project_done:0};
+let pending=null,noteFrom='s-task';
 
 async function rpc(fn,body){
   const r=await fetch(URL_+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!r.ok) throw new Error(r.status);
   return r.json();
 }
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id))}
+function el(parent,tag,cls,text,fn){const b=document.createElement(tag);if(cls)b.className=cls;b.textContent=text;if(fn)b.onclick=fn;parent.appendChild(b);return b}
 
 let ac;
 function ding(){
@@ -107,92 +118,117 @@ function ding(){
   }catch(e){}
 }
 
-function dots(){
-  const n=Math.max(5,doneToday);
-  $('dots').innerHTML=Array.from({length:Math.min(n,10)},(_,i)=>'<i class="'+(i<doneToday?'on':'')+'"></i>').join('');
+function bar(id,done,total){
+  const b=$(id);b.innerHTML='';
+  for(let i=0;i<total;i++){const s=document.createElement('i');if(i<done)s.className='on';b.appendChild(s)}
+}
+function header(pid,cid,bid,done){
+  const total=st.project_total||0;
+  $(pid).textContent=st.project||'';
+  $(cid).textContent=total?done+' of '+total+' done':'';
+  bar(bid,done,total);
 }
 
 function unlock(){
-  if(!appUrl){show('Go ahead.','',[]);return}
+  if(!appUrl) return;
   location.href='shortcuts://run-shortcut?name=Unlock&input=text&text='+encodeURIComponent(appUrl);
 }
 
-function show(h,p,buttons){
-  $('mh').textContent=h;$('mp').textContent=p;
-  const mb=$('mb');mb.innerHTML='';
-  buttons.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className=cls;b.textContent=t;b.onclick=fn;mb.appendChild(b)});
-  $('msg').classList.add('show');
-}
-
-function btn(parent,text,cls,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=fn;parent.appendChild(b);return b}
-
 function render(){
-  const box=$('btns');box.innerHTML='';
-  const first=opts[0]||'';
+  const foot=$('foot');foot.innerHTML='';
+  const first=st.options[0]||'';
+  header('proj','count','bar',st.project_done);
   if(first.startsWith('Done for now')){
-    $('lab').textContent='All caught up';$('task').textContent='Nothing waiting right now.';
-    btn(box,'Open '+APP,'go',()=>send(first,null));return;
+    $('kick').textContent='Nothing waiting';$('task').textContent='You are all caught up.';
+    el(foot,'button','go','Open '+APP,()=>send(first,null));return;
   }
   if(first.startsWith('Done:')){
-    $('lab').textContent='Last time you said you would';
+    $('kick').textContent='Last time you said you would';
     $('task').textContent=first.slice(5).trim();
-    btn(box,'Done','go',()=>send(first,null));
-    const row=document.createElement('div');row.className='row';box.appendChild(row);
-    btn(row,'Partly','sec',()=>ask(opts.find(o=>o.startsWith('Partly'))||'Partly','What is left?'));
-    btn(row,'Did it another way','sec',()=>ask(opts.find(o=>o.startsWith('Did it'))||'Did it another way','How did you do it?'));
+    el(foot,'button','go','I did it',()=>send(first,null));
+    const qd=el(foot,'div','quiet','');
+    el(qd,'button','q','Partly',()=>note(st.options.find(o=>o.startsWith('Partly'))||'Partly','What is left?'));
+    el(qd,'button','q','Did it another way',()=>note(st.options.find(o=>o.startsWith('Did it'))||'Did it another way','What did you do?'));
     return;
   }
-  $('lab').textContent='Next small thing';
-  $('task').textContent=first.replace(/^Do it[^:]*:\s*/,'');
-  btn(box,'Do it','go',()=>send(first,null));
-  const row=document.createElement('div');row.className='row';box.appendChild(row);
-  btn(row,'Already done','sec',()=>ask('Already done','What did you do?'));
-  btn(row,'Partly done','sec',()=>ask('Partly done','What is left?'));
-  const later=btn(box,'Not now','later',()=>{chips.classList.toggle('show')});
-  const chips=document.createElement('div');chips.className='chips';box.appendChild(chips);
-  opts.filter(o=>o.startsWith('Not now · ')).forEach(o=>{
+  $('kick').textContent='Next step';
+  const t=first.replace(/^Do it[^:]*:\s*/,'');$('task').textContent=t.charAt(0).toUpperCase()+t.slice(1);
+  el(foot,'button','go','Do it',()=>send(first,null));
+  const qd=el(foot,'div','quiet','');
+  el(qd,'button','q','Already did it',alreadyPick);
+  el(qd,'button','q','Not now',notNowPick);
+}
+
+function pick(question,items){
+  $('pick-q').textContent=question;
+  const box=$('pick-opts');box.innerHTML='';
+  items.forEach(([t,fn])=>el(box,'button','opt',t,fn));
+  go('s-pick');
+}
+function alreadyPick(){
+  pick('All of it, or part?',[
+    ['All of it',()=>note('Already done','What did you do?','s-pick')],
+    ['Part of it',()=>note('Partly done','What is left?','s-pick')]
+  ]);
+}
+function notNowPick(){
+  const items=st.options.filter(o=>o.startsWith('Not now · ')).map(o=>{
     const r=o.slice(10);
-    btn(chips,r,'chip',()=>ask(o,r==='something else'?'What is it?':'Say more ('+r+')'));
+    return [r.charAt(0).toUpperCase()+r.slice(1),()=>note(o,r==='something else'?'What is it?':'Say a bit more','s-pick')];
   });
-  const sys=opts.find(o=>o.startsWith('Change this system'));
-  if(sys) btn(chips,'Change this system','chip',()=>ask(sys,'What should change?'));
+  const sys=st.options.find(o=>o.startsWith('Change this system'));
+  if(sys) items.push(['Change how this works',()=>note(sys,'What should change?','s-pick')]);
+  pick('What is in the way?',items);
 }
 
-function ask(pick,question){
-  pending=pick;$('ask').textContent=question;$('note').value='';
-  $('sheet').classList.add('show');
+function note(p,question,from){
+  pending=p;noteFrom=from||'s-task';
+  $('note-q').textContent=question;$('note').value='';
+  go('s-note');
 }
 
-async function send(pick,note){
-  const good=pick.startsWith('Do it')||pick==='Already done'||pick.startsWith('Done:');
+function msg(h,p,done,buttons){
+  $('m-h').textContent=h;$('m-p').textContent=p||'';
+  header('m-proj','m-count','m-bar',st.project_done);
+  const f=$('m-foot');f.innerHTML='';
+  buttons.forEach(([t,cls,fn])=>el(f,'button',cls,t,fn));
+  go('s-msg');
+  if(done){ // fill the next segment after the screen appears
+    setTimeout(()=>{st.project_done=Math.min(st.project_done+1,st.project_total);header('m-proj','m-count','m-bar',st.project_done)},250);
+  }
+}
+
+async function send(p,n){
+  const good=p.startsWith('Do it')||p==='Already done'||p.startsWith('Done:');
   if(good) ding();
   let res=[];
-  try{res=await rpc('gate_tap',{k:TOKEN,pick,note})}catch(e){$('task').insertAdjacentHTML('afterend','<div class="err">Could not save. Check your signal.</div>');return}
-  $('sheet').classList.remove('show');
-  if(good){doneToday++;dots()}
+  try{res=await rpc('gate_tap',{k:TOKEN,pick:p,note:n})}
+  catch(e){alert('Could not save. Check your signal and try again.');return}
   const link=Array.isArray(res)&&res[0];
-  if(pick.startsWith('Do it')){
-    show('Nice. Go.', link?'Opening your shortcut for it.':'Come back and tell me when it is done.',
-      link?[]:[['Open '+APP+' anyway','later',unlock]]);
-    if(link) setTimeout(()=>{location.href=link},700);
+  if(p.startsWith('Do it')){
+    if(link){msg('Go.','Opening it for you.',false,[]);setTimeout(()=>{location.href=link},600)}
+    else msg('Go.','Come back when it is done.',false,[['Open '+APP+' anyway','q',unlock]]);
     return;
   }
-  if(pick==='Already done'||pick.startsWith('Done:')){
-    show('Done. '+doneToday+' today.','Want another one?',[
-      ['Yes, next one','go',()=>{$('msg').classList.remove('show');load()}],
-      ['No, I earned it','sec',unlock]
+  if(p==='Already done'||p.startsWith('Done:')){
+    st.done_today++;
+    msg('Done.',st.done_today+' today. Another one?',true,[
+      ['Another one','go',load],
+      ['No, I am done','q',()=>{msg('You earned your reward.','',false,[]);setTimeout(unlock,900)}]
     ]);
     return;
   }
   unlock();
 }
 
-$('send').onclick=()=>{const n=$('note').value.trim();if(!n){$('note').focus();return}send(pending,n)};
-$('back').onclick=()=>{$('sheet').classList.remove('show');try{rec&&rec.stop()}catch(e){}};
+$('send').onclick=()=>{const n=$('note').value.trim();if(!n){$('note').focus();return}stopRec();send(pending,n)};
+$('note-back').onclick=()=>{stopRec();go(noteFrom)};
+$('pick-back').onclick=()=>go('s-task');
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
-if(!SR){$('mic').style.display='none'}
+if(!SR) $('mic').style.display='none';
+function stopRec(){try{rec&&rec.stop()}catch(e){}}
 $('mic').onclick=()=>{
   if(!SR) return;
   if(rec){rec.stop();return}
@@ -205,17 +241,11 @@ $('mic').onclick=()=>{
 };
 
 async function load(){
-  $('task').textContent='Loading';
-  try{
-    const r=await rpc('gate_next',{k:TOKEN,app:APP});
-    opts=r.options||[];doneToday=r.done_today||0;dots();render();
-  }catch(e){
-    $('task').textContent='Could not load.';
-    const box=$('btns');box.innerHTML='';btn(box,'Try again','go',load);
-  }
+  go('s-task');$('task').textContent='Loading';$('foot').innerHTML='';
+  try{st=await rpc('gate_next',{k:TOKEN,app:APP});render()}
+  catch(e){$('task').textContent='Could not load.';el($('foot'),'button','go','Try again',load)}
 }
 load();
-}
 </script>
 </body>
 </html>
