@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<title>Gate</title>
+<link id="icon" rel="apple-touch-icon" href="icons/youtube.png">
+<style>
+/* VOICE plain, direct, her words. IDEA a door you have to answer before it opens.
+   PICTURE the task itself, huge. COLOUR solid ink ground, one warm accent for the right choice.
+   TYPE Inter, big task text. LAYOUT task top-middle, big button bottom, small way out. */
+:root{--bg:#121212;--ink:#f3f0ea;--dim:#8d8a85;--line:#2a2a2a;--acc:#ff5a36;--ok:#2fbf71}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,"Inter",system-ui,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 18px)}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:15px}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--ok)}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.label{color:var(--dim);font-size:15px}
+#task{font-size:clamp(28px,8vw,40px);line-height:1.12;font-weight:700;text-wrap:balance}
+.btns{display:grid;gap:12px}
+button{font:inherit;color:inherit;border:0;border-radius:18px;min-height:56px;padding:14px 18px;cursor:pointer}
+.go{background:var(--acc);color:#fff;font-size:22px;font-weight:700;min-height:76px}
+.go:active{transform:scale(.98)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sec{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.later{background:none;color:var(--dim);font-size:15px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.chips{display:none;flex-wrap:wrap;gap:8px}.chips.show{display:flex}
+.chip{background:#1d1d1d;border:1px solid var(--line);font-size:15px;min-height:44px;border-radius:22px;padding:10px 16px}
+.sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 18px);gap:16px}
+.sheet.show{display:flex}
+.sheet h2{font-size:26px;line-height:1.15}
+.mic{align-self:center;width:120px;height:120px;border-radius:50%;background:var(--acc);color:#fff;font-size:17px;font-weight:700;margin:8px 0}
+.mic.rec{background:#c62828;animation:p 1s infinite}
+@keyframes p{50%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.mic.rec{animation:none}}
+textarea{font:inherit;font-size:17px;color:var(--ink);background:#1a1a1a;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:110px;resize:none}
+.send{background:var(--ink);color:#111;font-weight:700}
+.msg{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;justify-content:center;gap:18px;padding:0 22px}
+.msg.show{display:flex}
+.msg h1{font-size:44px;line-height:1.05}
+.msg p{color:var(--dim)}
+.err{color:#ff8a80;font-size:15px}
+</style>
+</head>
+<body>
+<div class="top"><span id="where">Before you open it</span><span class="dots" id="dots"></span></div>
+<div class="mid">
+  <div class="label" id="lab">Next small thing</div>
+  <div id="task">Loading</div>
+</div>
+<div class="btns" id="btns"></div>
+
+<div class="sheet" id="sheet">
+  <h2 id="ask">Say why</h2>
+  <button class="mic" id="mic" type="button">Talk</button>
+  <textarea id="note" placeholder="Or type it"></textarea>
+  <button class="send" id="send" type="button">Send</button>
+  <button class="later" id="back" type="button">Back</button>
+</div>
+
+<div class="msg" id="msg">
+  <h1 id="mh">Nice.</h1>
+  <p id="mp"></p>
+  <div class="btns" id="mb"></div>
+</div>
+
+<script>
+{
+const URL_='https://wtoovgwfqdiiklanetnj.supabase.co/rest/v1/rpc/';
+const KEY='sb_publishable_kZnnxubepj7Fu33lZ5SD4g_HguDNtzH';
+const q=new URLSearchParams(location.search);
+const APP=q.get('app')||'YouTube';
+const TOKEN=q.get('k')||'';
+const OPEN={youtube:'youtube://',tiktok:'tiktok://',reddit:'reddit://',facebook:'fb://',chatgpt:'chatgpt://'};
+const appUrl=OPEN[APP.toLowerCase()]||'';
+const $=id=>document.getElementById(id);
+document.getElementById('icon').href='icons/'+APP.toLowerCase()+'.png';
+document.title=APP;
+$('where').textContent='Before '+APP;
+
+let opts=[],pending=null,doneToday=0;
+
+async function rpc(fn,body){
+  const r=await fetch(URL_+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+let ac;
+function ding(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime;
+    [[880,0],[1318.5,0.09]].forEach(([f,d])=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.45);
+      o.connect(g);g.connect(ac.destination);o.start(t+d);o.stop(t+d+0.5);
+    });
+    if(navigator.vibrate) navigator.vibrate(30);
+  }catch(e){}
+}
+
+function dots(){
+  const n=Math.max(5,doneToday);
+  $('dots').innerHTML=Array.from({length:Math.min(n,10)},(_,i)=>'<i class="'+(i<doneToday?'on':'')+'"></i>').join('');
+}
+
+function unlock(){
+  if(!appUrl){show('Go ahead.','',[]);return}
+  location.href='shortcuts://run-shortcut?name=Unlock&input=text&text='+encodeURIComponent(appUrl);
+}
+
+function show(h,p,buttons){
+  $('mh').textContent=h;$('mp').textContent=p;
+  const mb=$('mb');mb.innerHTML='';
+  buttons.forEach(([t,cls,fn])=>{const b=document.createElement('button');b.className=cls;b.textContent=t;b.onclick=fn;mb.appendChild(b)});
+  $('msg').classList.add('show');
+}
+
+function btn(parent,text,cls,fn){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=fn;parent.appendChild(b);return b}
+
+function render(){
+  const box=$('btns');box.innerHTML='';
+  const first=opts[0]||'';
+  if(first.startsWith('Done for now')){
+    $('lab').textContent='All caught up';$('task').textContent='Nothing waiting right now.';
+    btn(box,'Open '+APP,'go',()=>send(first,null));return;
+  }
+  if(first.startsWith('Done:')){
+    $('lab').textContent='Last time you said you would';
+    $('task').textContent=first.slice(5).trim();
+    btn(box,'Done','go',()=>send(first,null));
+    const row=document.createElement('div');row.className='row';box.appendChild(row);
+    btn(row,'Partly','sec',()=>ask(opts.find(o=>o.startsWith('Partly'))||'Partly','What is left?'));
+    btn(row,'Did it another way','sec',()=>ask(opts.find(o=>o.startsWith('Did it'))||'Did it another way','How did you do it?'));
+    return;
+  }
+  $('lab').textContent='Next small thing';
+  $('task').textContent=first.replace(/^Do it[^:]*:\s*/,'');
+  btn(box,'Do it','go',()=>send(first,null));
+  const row=document.createElement('div');row.className='row';box.appendChild(row);
+  btn(row,'Already done','sec',()=>ask('Already done','What did you do?'));
+  btn(row,'Partly done','sec',()=>ask('Partly done','What is left?'));
+  const later=btn(box,'Not now','later',()=>{chips.classList.toggle('show')});
+  const chips=document.createElement('div');chips.className='chips';box.appendChild(chips);
+  opts.filter(o=>o.startsWith('Not now · ')).forEach(o=>{
+    const r=o.slice(10);
+    btn(chips,r,'chip',()=>ask(o,r==='something else'?'What is it?':'Say more ('+r+')'));
+  });
+  const sys=opts.find(o=>o.startsWith('Change this system'));
+  if(sys) btn(chips,'Change this system','chip',()=>ask(sys,'What should change?'));
+}
+
+function ask(pick,question){
+  pending=pick;$('ask').textContent=question;$('note').value='';
+  $('sheet').classList.add('show');
+}
+
+async function send(pick,note){
+  const good=pick.startsWith('Do it')||pick==='Already done'||pick.startsWith('Done:');
+  if(good) ding();
+  let res=[];
+  try{res=await rpc('gate_tap',{k:TOKEN,pick,note})}catch(e){$('task').insertAdjacentHTML('afterend','<div class="err">Could not save. Check your signal.</div>');return}
+  $('sheet').classList.remove('show');
+  if(good){doneToday++;dots()}
+  const link=Array.isArray(res)&&res[0];
+  if(pick.startsWith('Do it')){
+    show('Nice. Go.', link?'Opening your shortcut for it.':'Come back and tell me when it is done.',
+      link?[]:[['Open '+APP+' anyway','later',unlock]]);
+    if(link) setTimeout(()=>{location.href=link},700);
+    return;
+  }
+  if(pick==='Already done'||pick.startsWith('Done:')){
+    show('Done. '+doneToday+' today.','Want another one?',[
+      ['Yes, next one','go',()=>{$('msg').classList.remove('show');load()}],
+      ['No, I earned it','sec',unlock]
+    ]);
+    return;
+  }
+  unlock();
+}
+
+$('send').onclick=()=>{const n=$('note').value.trim();if(!n){$('note').focus();return}send(pending,n)};
+$('back').onclick=()=>{$('sheet').classList.remove('show');try{rec&&rec.stop()}catch(e){}};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+if(!SR){$('mic').style.display='none'}
+$('mic').onclick=()=>{
+  if(!SR) return;
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;
+  const base=$('note').value;
+  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('note').value=(base?base+' ':'')+t};
+  rec.onend=()=>{$('mic').classList.remove('rec');$('mic').textContent='Talk';rec=null};
+  rec.onerror=()=>{$('note').focus()};
+  $('mic').classList.add('rec');$('mic').textContent='Listening';rec.start();
+};
+
+async function load(){
+  $('task').textContent='Loading';
+  try{
+    const r=await rpc('gate_next',{k:TOKEN,app:APP});
+    opts=r.options||[];doneToday=r.done_today||0;dots();render();
+  }catch(e){
+    $('task').textContent='Could not load.';
+    const box=$('btns');box.innerHTML='';btn(box,'Try again','go',load);
+  }
+}
+load();
+}
+</script>
+</body>
+</html>
