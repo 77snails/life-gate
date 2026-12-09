@@ -13,9 +13,10 @@
 /* Built from form-completion research:
    - few visible choices (choice overload)      - one question per screen
    - progress that starts with a head start     - calm, good-looking, no clutter */
-:root{--bg:#F3EEE6;--ink:#1B1916;--dim:#8A837A;--line:#DED6CA;--fill:#C8553D;--btn:#1B1916;--btnink:#F3EEE6;
+:root{--bg:#0F2A21;--ink:#F2F5F0;--dim:#93AE9F;--line:#23463A;--fill:#7FD6A4;--btn:#F2F5F0;--btnink:#0F2A21;
   --serif:ui-serif,"New York",Georgia,serif;--sans:-apple-system,system-ui,sans-serif}
-.night{--bg:#0D0E12;--ink:#EDEBE6;--dim:#7D7F86;--line:#24262D;--fill:#E9A178;--btn:#EDEBE6;--btnink:#0D0E12}
+.blue{--bg:#0E1A33;--dim:#8FA0BF;--line:#22335A;--fill:#86B8FF;--btnink:#0E1A33}
+.purple{--bg:#22142E;--dim:#A898B6;--line:#3B2749;--fill:#D4A8FF;--btnink:#22142E}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 var(--sans);overscroll-behavior:none}
 .screen{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;
@@ -84,7 +85,7 @@ const KEY='sb_publishable_kZnnxubepj7Fu33lZ5SD4g_HguDNtzH';
 const q=new URLSearchParams(location.search);
 const APP=q.get('app')||'YouTube';
 const TOKEN=q.get('k')||'';
-if((q.get('look')||'paper')==='night') document.documentElement.classList.add('night');
+const LOOK=q.get('look')||'green';if(LOOK!=='green') document.documentElement.classList.add(LOOK);
 const OPEN={youtube:'youtube://',tiktok:'tiktok://',reddit:'reddit://',facebook:'fb://',chatgpt:'chatgpt://'};
 const appUrl=OPEN[APP.toLowerCase()]||'';
 const $=id=>document.getElementById(id);
@@ -151,7 +152,7 @@ function render(){
     el(qd,'button','q','Did it another way',()=>note(st.options.find(o=>o.startsWith('Did it'))||'Did it another way','What did you do?'));
     return;
   }
-  $('kick').textContent='Next step';
+  $('kick').textContent='Saved for you';
   const t=first.replace(/^Do it[^:]*:\s*/,'');$('task').textContent=t.charAt(0).toUpperCase()+t.slice(1);
   el(foot,'button','go','Do it',()=>send(first,null));
   const qd=el(foot,'div','quiet','');
