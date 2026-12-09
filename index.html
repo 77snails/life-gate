@@ -22,6 +22,8 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 var(--
 .screen{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;
   padding:calc(env(safe-area-inset-top) + 22px) 26px calc(env(safe-area-inset-bottom) + 22px)}
 .screen.show{display:flex;animation:in .22s ease-out}
+.screen>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto}
+@media(min-width:700px){.screen{padding-top:56px;padding-bottom:56px}.big{font-size:46px}}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){.screen.show{animation:none}}
 .head{display:flex;justify-content:space-between;align-items:baseline;color:var(--dim);font-size:14px;letter-spacing:.02em}
