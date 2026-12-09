@@ -107,6 +107,7 @@ function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.togg
 function el(parent,tag,cls,text,fn){const b=document.createElement(tag);if(cls)b.className=cls;b.textContent=text;if(fn)b.onclick=fn;parent.appendChild(b);return b}
 
 let ac;
+try{if(navigator.audioSession) navigator.audioSession.type='playback'}catch(e){}
 function ding(){
   try{
     ac=ac||new (window.AudioContext||window.webkitAudioContext)();
@@ -153,11 +154,12 @@ function render(){
   }
   if(first.startsWith('Done:')){
     $('kick').textContent='Last time you said you would';
-    $('task').textContent=first.slice(5).trim();
+    {const t=first.slice(5).trim();$('task').textContent=t.charAt(0).toUpperCase()+t.slice(1)}
     el(foot,'button','go','I did it',()=>send(first,null));
     const qd=el(foot,'div','quiet','');
     el(qd,'button','q','Partly',()=>note(st.options.find(o=>o.startsWith('Partly'))||'Partly','What is left?'));
     el(qd,'button','q','Did it another way',()=>note(st.options.find(o=>o.startsWith('Did it'))||'Did it another way','What did you do?'));
+    el(qd,'button','q',"Didn't do it",()=>note("Didn't do it",'What got in the way?'));
     return;
   }
   $('kick').textContent='Saved for you';
@@ -213,7 +215,7 @@ async function send(p,n){
   if(good) ding();
   let res=[];
   try{res=await rpc('gate_tap',{k:TOKEN,pick:p,note:n})}
-  catch(e){alert('Could not save. Check your signal and try again.');return}
+  catch(e){msg('Could not save.','Check your signal.',false,[['Try again','go',()=>send(p,n)],['Open '+APP+' anyway','q',unlock]]);return}
   const link=Array.isArray(res)&&res[0];
   if(p.startsWith('Do it')){
     if(link){msg('Go.','Opening it for you.',false,[]);setTimeout(()=>{location.href=link},600)}
@@ -253,7 +255,7 @@ $('mic').onclick=()=>{
 async function load(){
   go('s-task');$('task').textContent='Loading';$('foot').innerHTML='';
   try{st=await rpc('gate_next',{k:TOKEN,app:APP});render()}
-  catch(e){$('task').textContent='Could not load.';el($('foot'),'button','go','Try again',load)}
+  catch(e){$('kick').textContent='No connection';$('task').textContent='Could not load your next step.';el($('foot'),'button','go','Try again',load);const qd=el($('foot'),'div','quiet','');el(qd,'button','q','Open '+APP+' anyway',unlock)}
 }
 load();
 </script>
