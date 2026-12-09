@@ -133,6 +133,11 @@ function header(pid,cid,bid,done){
   bar(bid,done,total);
 }
 
+let leftAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){leftAt=Date.now()}
+  else if(leftAt&&Date.now()-leftAt>5000){leftAt=0;load()} // fresh task each time you come back
+});
 function unlock(){
   if(!appUrl) return;
   location.href='shortcuts://run-shortcut?name=Unlock&input=text&text='+encodeURIComponent(appUrl);
