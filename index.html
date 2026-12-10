@@ -82,6 +82,7 @@ textarea{font:inherit;font-size:17px;color:var(--ink);background:transparent;bor
   <div class="foot" id="m-foot"></div>
 </div>
 
+<canvas id="fx" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9"></canvas>
 <script>
 const URL_='https://wtoovgwfqdiiklanetnj.supabase.co/rest/v1/rpc/';
 const KEY='sb_publishable_kZnnxubepj7Fu33lZ5SD4g_HguDNtzH';
@@ -123,6 +124,31 @@ function ding(){
   }catch(e){}
 }
 
+
+// Celebration: varies every time (a fully predicted reward stops feeling like anything),
+// and gets bigger on the 2nd+ task in a row.
+const PALETTES=[['#7FD6A4','#F2F5F0','#FFD27A'],['#86B8FF','#F2F5F0','#D4A8FF'],['#FF9E7A','#FFD27A','#F2F5F0'],['#7FD6A4','#D4A8FF','#86B8FF']];
+function confetti(level){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c=$('fx'),x=c.getContext('2d'),W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio;
+  const pal=PALETTES[Math.floor(Math.random()*PALETTES.length)];
+  const n=level>1?220:90, burst=Math.random()<.5;
+  const ps=Array.from({length:n},()=>({x:burst?W/2:Math.random()*W,y:burst?H*.55:-20,
+    vx:(Math.random()-.5)*(burst?28:6),vy:burst?-(Math.random()*30+12):Math.random()*4+2,
+    r:(Math.random()*6+4)*devicePixelRatio,a:Math.random()*6,va:(Math.random()-.5)*.3,
+    c:pal[Math.floor(Math.random()*pal.length)],sq:Math.random()<.5}));
+  let t=0;(function f(){t++;x.clearRect(0,0,W,H);
+    ps.forEach(p=>{p.vy+=.6;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;
+      if(p.sq)x.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{x.beginPath();x.arc(0,0,p.r/1.4,0,7);x.fill()}x.restore()});
+    if(t<170)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})();
+}
+function bigDing(){ // three rising notes for the double reward
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;
+    [[784,0],[988,.09],[1318.5,.18],[1568,.3]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.3,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.5);
+      o.connect(g);g.connect(ac.destination);o.start(t+d);o.stop(t+d+.55)})}catch(e){}
+}
+let streak=0;
 function bar(id,done,total){
   const b=$(id);b.innerHTML='';
   for(let i=0;i<total;i++){const s=document.createElement('i');if(i<done)s.className='on';b.appendChild(s)}
@@ -236,10 +262,11 @@ async function send(p,n){
     return;
   }
   if(p==='Already done'||p.startsWith('Done:')||p.startsWith('Did it another way')){
-    st.done_today++;
-    msg('Done.',st.done_today+' today. Another one?',true,[
+    st.done_today++;streak++;
+    if(streak>1){bigDing();confetti(2)}else confetti(1);
+    msg(streak>1?'Double.':'Done.',st.done_today+' today. Another one?',true,[
       ['Another one','go',load],
-      ['No, I am done','q',()=>{msg('You earned your reward.','',false,[]);setTimeout(unlock,900)}]
+      ['No, I am done','q',()=>{confetti(streak);msg('You earned your reward.','',false,[]);setTimeout(unlock,1400)}]
     ]);
     return;
   }
