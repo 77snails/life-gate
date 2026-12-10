@@ -318,14 +318,22 @@ function stopRec(){const r=rec;rec=null;micIdle();try{r&&r.abort()}catch(e){}}
 $('mic').onclick=()=>{
   if(!SR) return;
   if(rec){const r=rec;rec=null;micIdle();try{r.stop()}catch(e){};return}
+  // The ding sets the audio session to playback-only, which silently blocks the mic on iPhone.
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+  try{ac&&ac.state==='running'&&ac.suspend()}catch(e){}
   const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;
+  let heard=false;
   const base=$('note').value.trim();
-  r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;$('note').value=(base?base+' ':'')+t};
-  const done=()=>{if(rec===r){rec=null;micIdle()}};
+  r.onresult=e=>{heard=true;let t='';for(const x of e.results)t+=x[0].transcript;$('note').value=(base?base+' ':'')+t};
+  const done=()=>{if(rec===r){rec=null;micIdle()}
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    try{ac&&ac.resume()}catch(e){}
+    if(!heard){$('mic').textContent='Use keyboard mic';$('note').focus()}};
   r.onend=done;
   r.onerror=()=>{done();$('note').focus()};
   $('mic').classList.add('rec');$('mic').textContent='Listening';
   recTimer=setTimeout(()=>{try{r.stop()}catch(e){};done()},20000); // never get stuck listening
+  setTimeout(()=>{if(rec===r&&!heard){try{r.abort()}catch(e){};done()}},7000); // nothing after 7 s: hand over to the keyboard
   try{r.start()}catch(e){done();$('note').focus()}
 };
 
