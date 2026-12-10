@@ -211,7 +211,7 @@ function msg(h,p,done,buttons){
 }
 
 async function send(p,n){
-  const good=p.startsWith('Do it')||p==='Already done'||p.startsWith('Done:');
+  const good=p.startsWith('Do it')||p==='Already done'||p.startsWith('Done:')||p.startsWith('Did it another way');
   if(good) ding();
   let res=[];
   try{res=await rpc('gate_tap',{k:TOKEN,pick:p,note:n})}
@@ -235,7 +235,7 @@ async function send(p,n){
     }]]);
     return;
   }
-  if(p==='Already done'||p.startsWith('Done:')){
+  if(p==='Already done'||p.startsWith('Done:')||p.startsWith('Did it another way')){
     st.done_today++;
     msg('Done.',st.done_today+' today. Another one?',true,[
       ['Another one','go',load],
