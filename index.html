@@ -159,7 +159,7 @@ function render(){
     const qd=el(foot,'div','quiet','');
     el(qd,'button','q','Partly',()=>note(st.options.find(o=>o.startsWith('Partly'))||'Partly','What is left?'));
     el(qd,'button','q','Did it another way',()=>note(st.options.find(o=>o.startsWith('Did it'))||'Did it another way','What did you do?'));
-    el(qd,'button','q',"Didn't do it",()=>note("Didn't do it",'What got in the way?'));
+    el(qd,'button','q',"Didn't do it",()=>note("Didn't do it","You wanted to get this done. What happened?"));
     return;
   }
   $('kick').textContent='Saved for you';
@@ -230,7 +230,9 @@ async function send(p,n){
       :/tired|sleep|exhaust/.test(why)?['Just one minute?','Open it and look. You can stop after that.']
       :/busy|time|call|work/.test(why)?['Got a minute now?','It is small. Start it and see.']
       :['Start it again?','It is about 5 minutes.'];
-    msg(line[0],line[1],false,[['Start now','go',load],['No, not now','q',unlock]]);
+    msg(line[0],line[1],false,[['Start now','go',load],['No, not now','q',()=>{
+      msg('Just the first 30 seconds?','Open it, take one look, then decide.',false,[['Okay, start','go',load],['No, open '+APP,'q',unlock]]);
+    }]]);
     return;
   }
   if(p==='Already done'||p.startsWith('Done:')){
