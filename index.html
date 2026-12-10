@@ -194,7 +194,7 @@ function notNowPick(){
 }
 
 function note(p,question,from){
-  pending=p;noteFrom=from||'s-task';
+  stopRec();pending=p;noteFrom=from||'s-task';
   $('note-q').textContent=question;$('note').value='';
   go('s-note');
 }
@@ -251,18 +251,22 @@ $('note-back').onclick=()=>{stopRec();go(noteFrom)};
 $('pick-back').onclick=()=>go('s-task');
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null;
+let rec=null,recTimer=null;
 if(!SR) $('mic').style.display='none';
-function stopRec(){try{rec&&rec.stop()}catch(e){}}
+function micIdle(){$('mic').classList.remove('rec');$('mic').textContent='Talk';clearTimeout(recTimer)}
+function stopRec(){const r=rec;rec=null;micIdle();try{r&&r.abort()}catch(e){}}
 $('mic').onclick=()=>{
   if(!SR) return;
-  if(rec){rec.stop();return}
-  rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;
-  const base=$('note').value;
-  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('note').value=(base?base+' ':'')+t};
-  rec.onend=()=>{$('mic').classList.remove('rec');$('mic').textContent='Talk';rec=null};
-  rec.onerror=()=>{$('note').focus()};
-  $('mic').classList.add('rec');$('mic').textContent='Listening';rec.start();
+  if(rec){const r=rec;rec=null;micIdle();try{r.stop()}catch(e){};return}
+  const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;
+  const base=$('note').value.trim();
+  r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;$('note').value=(base?base+' ':'')+t};
+  const done=()=>{if(rec===r){rec=null;micIdle()}};
+  r.onend=done;
+  r.onerror=()=>{done();$('note').focus()};
+  $('mic').classList.add('rec');$('mic').textContent='Listening';
+  recTimer=setTimeout(()=>{try{r.stop()}catch(e){};done()},20000); // never get stuck listening
+  try{r.start()}catch(e){done();$('note').focus()}
 };
 
 async function load(){
