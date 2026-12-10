@@ -225,7 +225,12 @@ async function send(p,n){
     return;
   }
   if(p.startsWith("Didn't do it")){
-    msg('Start it again?','',false,[['Start now','go',load],['Not now','q',unlock]]);
+    const why=(n||'').toLowerCase();
+    const line=/forg/.test(why)?['Easy to forget.','It is ready now. Start it?']
+      :/tired|sleep|exhaust/.test(why)?['Just one minute?','Open it and look. You can stop after that.']
+      :/busy|time|call|work/.test(why)?['Got a minute now?','It is small. Start it and see.']
+      :['Start it again?','It is about 5 minutes.'];
+    msg(line[0],line[1],false,[['Start now','go',load],['No, not now','q',unlock]]);
     return;
   }
   if(p==='Already done'||p.startsWith('Done:')){
