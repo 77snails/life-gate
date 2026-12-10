@@ -16,6 +16,8 @@
 :root{--bg:#0F2A21;--ink:#F2F5F0;--dim:#93AE9F;--line:#23463A;--fill:#7FD6A4;--btn:#F2F5F0;--btnink:#0F2A21;
   --serif:ui-serif,"New York",Georgia,serif;--sans:-apple-system,system-ui,sans-serif}
 .blue{--bg:#0E1A33;--dim:#8FA0BF;--line:#22335A;--fill:#86B8FF;--btnink:#0E1A33}
+html.ugly{--bg:#4A412A;--ink:#D9D3B6;--dim:#9C9474;--line:#5E5538;--fill:#8A7F55;--btn:#D9D3B6;--btnink:#4A412A}
+html.ugly #m-h{font-family:"Courier New",monospace;letter-spacing:0}
 .purple{--bg:#22142E;--dim:#A898B6;--line:#3B2749;--fill:#D4A8FF;--btnink:#22142E}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:17px/1.4 var(--sans);overscroll-behavior:none}
@@ -142,6 +144,23 @@ function confetti(level){
       if(p.sq)x.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{x.beginPath();x.arc(0,0,p.r/1.4,0,7);x.fill()}x.restore()});
     if(t<170)requestAnimationFrame(f);else x.clearRect(0,0,W,H)})();
 }
+function buzz(){ // harsh on purpose: 2.5-5.5 kHz is the range people rate most unpleasant (Kumar 2012)
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;
+    [2900,3070].forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.08,t+0.02);g.gain.setValueAtTime(0.08,t+0.55);g.gain.exponentialRampToValueAtTime(0.0001,t+0.7);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.75)});
+  }catch(e){}
+}
+function skipped(task){ // the cost of skipping, shown right before the app opens
+  const n=(st.skips_today||0)+1;st.skips_today=n;
+  document.documentElement.classList.add('ugly');buzz();
+  const ord=n===1?'1st':n===2?'2nd':n===3?'3rd':n+'th';
+  msg(ord+' skip today.',task?'You said you would: '+task:'',false,[
+    ['Fine, I will do it','go',()=>{document.documentElement.classList.remove('ugly');load()}],
+    ['Open '+APP+' anyway','q wait',()=>{document.documentElement.classList.remove('ugly');unlock()}]
+  ]);
+  const w=$('m-foot').querySelector('.wait');setTimeout(()=>w&&w.classList.remove('wait'),3000);
+}
 function bigDing(){ // three rising notes for the double reward
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;
     [[784,0],[988,.09],[1318.5,.18],[1568,.3]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
@@ -263,13 +282,14 @@ async function send(p,n){
     return;
   }
   if(p.startsWith("Didn't do it")){
+    const taskText=$('task').textContent;
     const why=(n||'').toLowerCase();
     const line=/forg/.test(why)?['Easy to forget.','It is ready now. Start it?']
       :/tired|sleep|exhaust/.test(why)?['Just one minute?','Open it and look. You can stop after that.']
       :/busy|time|call|work/.test(why)?['Got a minute now?','It is small. Start it and see.']
       :['Start it again?','It is about 5 minutes.'];
     msg(line[0],line[1],false,[['Start now','go',load],['No, not now','q',()=>{
-      msg('Just the first 30 seconds?','Open it, take one look, then decide.',false,[['Okay, start','go',load],['No, open '+APP,'q',unlock]]);
+      msg('Just the first 30 seconds?','Open it, take one look, then decide.',false,[['Okay, start','go',load],['No, open '+APP,'q',()=>skipped(taskText)]]);
     }]]);
     return;
   }
@@ -282,6 +302,7 @@ async function send(p,n){
     ]);
     return;
   }
+  if(p.startsWith('Not now')){skipped($('task').textContent);return}
   unlock();
 }
 
@@ -309,7 +330,7 @@ $('mic').onclick=()=>{
 };
 
 async function load(){
-  lastLoad=Date.now();
+  lastLoad=Date.now();document.documentElement.classList.remove('ugly');
   go('s-task');$('task').textContent='Loading';$('foot').innerHTML='';
   try{st=await rpc('gate_next',{k:TOKEN,app:APP});render()}
   catch(e){$('kick').textContent='No connection';$('task').textContent='Could not load your next step.';el($('foot'),'button','go','Try again',load);const qd=el($('foot'),'div','quiet','');el(qd,'button','q','Open '+APP+' anyway',unlock)}
